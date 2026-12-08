@@ -39,6 +39,19 @@ dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:
 dl div{padding:14px 22px;border-bottom:1px solid var(--line)}
 dt{font-size:13px;color:var(--mut)}dd{margin:0;font-weight:600;white-space:nowrap}
 .note{padding:14px 22px;background:var(--pk);font-size:15px}
+.pick{padding:20px 22px 22px;border-top:2px dashed var(--line)}
+.pick h2{margin:0 0 4px;font-size:20px}
+.pick p{margin:0 0 14px;color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 14px}
+.pick label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.pick input,.pick select{font:inherit;font-weight:400;font-size:17px;padding:10px 12px;min-height:48px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.pick input:focus-visible,.pick select:focus-visible{outline:3px solid var(--em);outline-offset:1px}
+.pick button{margin-top:16px;background:var(--em);border-color:var(--em);width:100%}
+.pick button:disabled{opacity:.6;cursor:wait}
+.hp{position:absolute;left:-9999px}
+.sent{padding:18px 22px;border-top:2px dashed var(--line);background:light-dark(#e8f7f0,#0b2c20)}
+.sent b{color:var(--emd)}
+.err{color:var(--warn);font-size:14px;margin-top:10px}
 .msg{max-width:720px;padding:18px 20px;border:2px dashed var(--line);border-radius:14px;color:var(--mut)}
 .foot{max-width:720px;margin-top:14px;font-size:13px;color:var(--mut)}
 @media(max-width:600px){.find input{font-size:18px}.slip header{padding:18px}}
@@ -80,8 +93,45 @@ function slip(bl,raw){
     <dl><div><dt>เรือ / Voyage</dt><dd>${esc(vv[0]||"")} ${esc(vv[1]||"")}</dd></div>
     <div><dt>ETA</dt><dd>${esc(d8(eta))}</dd></div>
     <div><dt>ท่าปลายทาง</dt><dd>${esc(PORT[pod]||pod)}</dd></div></dl>
-    ${ok?"":`<div class="note">ยังไม่มีวันที่ออก D/O ในระบบ หากเรือเทียบท่าแล้ว กรุณาติดต่อเจ้าหน้าที่</div>`}</article>`;
+    ${ok?pickForm():`<div class="note">ยังไม่มีวันที่ออก D/O ในระบบ หากเรือเทียบท่าแล้ว กรุณาติดต่อเจ้าหน้าที่</div>`}</article>`;
 }
+const MAIL="https://formsubmit.co/ajax/oprlmh@heungaline.co.th";
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+let cur=null;
+function pickForm(){
+  const t=[];for(let h=8;h<=17;h++)for(const m of["00","30"])if(!(h===17&&m==="30"))t.push(`${String(h).padStart(2,"0")}:${m}`);
+  const today=new Date(),max=new Date(Date.now()+60*864e5);
+  return `<form class="pick" id="pick" novalidate><h2>นัดวันเข้ารับ D/O</h2><p>แจ้งวันและเวลาที่จะเข้ามารับ ข้อมูลจะส่งถึงเจ้าหน้าที่ทางอีเมล</p>
+  <div class="grid">
+    <label>วันที่จะเข้ามารับ<input type="date" name="date" min="${ymd(today)}" max="${ymd(max)}" required></label>
+    <label>เวลา<select name="time" required><option value="">เลือกเวลา</option>${t.map(x=>`<option>${x}</option>`).join("")}</select></label>
+    <label>ชื่อผู้มารับ<input name="name" autocomplete="name" maxlength="80" required></label>
+    <label>เบอร์โทร<input type="tel" name="phone" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="เช่น 0812345678" required></label>
+  </div>
+  <input class="hp" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <button type="submit">ส่งข้อมูลนัดรับ</button><div class="err" id="perr" role="alert"></div></form>`;
+}
+const thDate=v=>{const [y,m,d]=v.split("-");return `${+d} ${TH[+m-1]} ${y}`};
+async function sendPick(f){
+  const g=n=>f.elements[n].value.trim(),err=$("perr");err.textContent="";
+  const date=g("date"),time=g("time"),name=g("name"),phone=g("phone").replace(/[^\d+]/g,"");
+  if(!date||date<f.elements.date.min||date>f.elements.date.max)return err.textContent="กรุณาเลือกวันที่ (วันนี้ถึง 60 วันข้างหน้า)";
+  if(!time)return err.textContent="กรุณาเลือกเวลา";
+  if(name.length<2)return err.textContent="กรุณากรอกชื่อผู้มารับ";
+  if(!/^\+?\d{9,15}$/.test(phone))return err.textContent="กรุณากรอกเบอร์โทรให้ถูกต้อง";
+  if(g("_honey"))return;
+  const b=f.querySelector("button");b.disabled=true;b.textContent="กำลังส่ง…";
+  const when=thDate(date)+" เวลา "+time+" น.";
+  try{
+    const r=await fetch(MAIL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({
+      "เลข B/L":cur.bl,"วันที่-เวลาเข้ารับ":when,"ชื่อผู้มารับ":name,"เบอร์โทร":phone,"เรือ / Voyage":cur.vv,"วันที่ออก D/O":cur.dodt,
+      _subject:"นัดรับ D/O – "+cur.bl+" – "+when,_template:"table",_captcha:"false"})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||String(j.success)!=="true")throw 0;
+    f.outerHTML=`<div class="sent" role="status"><b>ส่งข้อมูลนัดรับแล้ว</b><br>B/L ${esc(cur.bl)} · ${esc(when)}<br>ผู้มารับ ${esc(name)} · ${esc(phone)}<br><span class="lbl">หากต้องการเปลี่ยนนัด กรุณาติดต่อเจ้าหน้าที่</span></div>`;
+  }catch(e){b.disabled=false;b.textContent="ส่งข้อมูลนัดรับ";err.textContent="ส่งไม่สำเร็จ กรุณาลองใหม่ หรือติดต่อเจ้าหน้าที่"}
+}
+$("result").addEventListener("submit",e=>{if(e.target.id==="pick"){e.preventDefault();sendPick(e.target)}});
 async function lookup(q){
   const k=norm(q);if(k.length<8){msg("กรุณากรอกเลข B/L ให้ครบ");return}
   msg("กำลังค้นหา…");
@@ -89,7 +139,9 @@ async function lookup(q){
     const r=await fetch("data/"+await hash(k)+".json"+bust());
     if(r.status===404){msg("ไม่พบเลข "+k+" ในรายการ B/L ขาเข้าช่วงล่าสุด — กรุณาตรวจสอบเลข หรือติดต่อเจ้าหน้าที่");return}
     if(!r.ok)throw 0;
-    $("result").innerHTML=slip(k,(await r.json()).v);
+    const v=(await r.json()).v,p=String(v).split("|");
+    cur={bl:k,vv:p[0]||"",dodt:p[2]?d8("20"+p[2]):""};
+    $("result").innerHTML=slip(k,v);
     try{history.replaceState(null,"","#"+k)}catch(e){}
   }catch(e){msg("ค้นหาไม่สำเร็จ กรุณาลองใหม่อีกครั้ง")}
 }
