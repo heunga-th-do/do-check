@@ -93,7 +93,7 @@ function slip(bl,doc){
   return `<article class="slip"><header><div><div class="lbl">เลข B/L</div><div class="ref">${esc(bl)}</div></div>
     <div class="stamp ${ok?"ok":"no"}">${ok?"ออก D/O แล้ว":"ยังไม่มีเอกสาร"}</div></header>
     ${ok?`<dl><div><dt>ได้รับเอกสาร D/O ที่สาขาแหลมฉบัง</dt><dd>${esc(d8("20"+doc))}</dd></div></dl>`+pickForm()
-       :`<div class="note">ยังไม่มีเอกสาร D/O ของ B/L นี้ส่งมาที่สาขาแหลมฉบัง กรุณาตรวจสอบอีกครั้งภายหลัง หรือแจ้งเจ้าหน้าที่ให้ช่วยตรวจสอบด้านล่าง</div>`+askForm()}</article>`;
+       :`<div class="note">ยังไม่มีเอกสาร D/O ของ B/L นี้ส่งมาที่สาขาแหลมฉบัง กรุณาตรวจสอบอีกครั้งภายหลัง หรือติดต่อเจ้าหน้าที่</div>`}</article>`;
 }
 const TO="oprlmh@heungaline.co.th",CC="logistics@heungaline.co.th"; // every form e-mail goes to TO with a copy to CC
 const W3KEY=""; // Web3Forms access key (sent to oprlmh@ by web3forms.com). Empty = open the customer's e-mail app instead.
@@ -111,45 +111,6 @@ function pickForm(){
   </div>
   <input class="hp" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
   <button type="submit">ส่งข้อมูลนัดรับ</button><div class="err" id="perr" role="alert"></div></form>`;
-}
-function askForm(){
-  return `<form class="pick" id="ask" novalidate><h2>แจ้งให้เจ้าหน้าที่ตรวจสอบ</h2><p>ฝากข้อความถึงเจ้าหน้าที่ ข้อมูลจะส่งถึงเจ้าหน้าที่ทางอีเมล</p>
-  <label>หมายเหตุ<textarea name="note" rows="3" maxlength="500" placeholder="เช่น ช่วยตรวจสอบว่าติดปัญหาอะไร" required></textarea></label>
-  <div class="grid" style="margin-top:12px">
-    <label>ชื่อ<input name="name" autocomplete="name" maxlength="80" required></label>
-    <label>เบอร์โทร<input type="tel" name="phone" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="เช่น 0812345678" required></label>
-  </div>
-  <input class="hp" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
-  <button type="submit">ส่งข้อความ</button><div class="err" id="aerr" role="alert"></div></form>`;
-}
-// Send rows to oprlmh@: Web3Forms when W3KEY is set, otherwise open the customer's e-mail app.
-async function mailRows(f,err,label,subject,rows,doneHtml){
-  const b=f.querySelector("button");
-  if(!W3KEY){
-    location.href="mailto:"+TO+"?cc="+CC+"&subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(rows.map(r=>r[0]+": "+r[1]).join("\n")+"\n");
-    err.textContent="";f.querySelector(".mt")?.remove();
-    f.insertAdjacentHTML("beforeend",`<p class="lbl mt" style="margin-top:10px">ระบบเปิดแอปอีเมลพร้อมข้อความแล้ว กรุณากด “ส่ง” ในแอปอีเมล หากไม่มีแอปเปิดขึ้นมา ส่งข้อมูลด้านบนไปที่ ${TO} และสำเนาถึง ${CC.split(",").join(", ")}</p>`);
-    return;
-  }
-  b.disabled=true;b.textContent="กำลังส่ง…";
-  try{
-    const body={access_key:W3KEY,subject,from_name:"เว็บเช็ค D/O",ccemail:CC,botcheck:""};rows.forEach(r=>body[r[0]]=r[1]);
-    const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(body)});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok||!j.success)throw 0;
-    f.outerHTML=doneHtml;
-  }catch(e){b.disabled=false;b.textContent=label;err.textContent="ส่งไม่สำเร็จ กรุณาลองใหม่ หรือติดต่อเจ้าหน้าที่"}
-}
-async function sendAsk(f){
-  const g=n=>f.elements[n].value.trim(),err=$("aerr");err.textContent="";
-  const note=g("note"),name=g("name"),phone=g("phone").replace(/[^\d+]/g,"");
-  if(note.length<2)return err.textContent="กรุณากรอกหมายเหตุ";
-  if(name.length<2)return err.textContent="กรุณากรอกชื่อ";
-  if(!/^\+?\d{9,15}$/.test(phone))return err.textContent="กรุณากรอกเบอร์โทรให้ถูกต้อง";
-  if(g("_honey"))return;
-  await mailRows(f,err,"ส่งข้อความ","สอบถามเอกสาร D/O – "+cur.bl,
-    [["เลข B/L",cur.bl],["สถานะบนเว็บ","ยังไม่มีเอกสาร"],["หมายเหตุ",note],["ชื่อ",name],["เบอร์โทร",phone]],
-    `<div class="sent" role="status"><b>ส่งข้อความถึงเจ้าหน้าที่แล้ว</b><br>B/L ${esc(cur.bl)}<br>${esc(name)} · ${esc(phone)}<br><span class="lbl">เจ้าหน้าที่จะตรวจสอบและติดต่อกลับ</span></div>`);
 }
 const thDate=v=>{const [y,m,d]=v.split("-");return `${+d} ${TH[+m-1]} ${y}`};
 async function sendPick(f){
@@ -179,7 +140,7 @@ async function sendPick(f){
     done("ส่งข้อมูลนัดรับแล้ว");
   }catch(e){b.disabled=false;b.textContent="ส่งข้อมูลนัดรับ";err.textContent="ส่งไม่สำเร็จ กรุณาลองใหม่ หรือติดต่อเจ้าหน้าที่"}
 }
-$("result").addEventListener("submit",e=>{if(e.target.id==="pick"){e.preventDefault();sendPick(e.target)}else if(e.target.id==="ask"){e.preventDefault();sendAsk(e.target)}});
+$("result").addEventListener("submit",e=>{if(e.target.id==="pick"){e.preventDefault();sendPick(e.target)}});
 async function lookup(q){
   let k=norm(q);if(/^HASL[A-Z]\d{11}[A-Z]$/.test(k))k=k.slice(0,16); // split D/O suffix A/B/C -> the B/L itselfif(k.length<8){msg("กรุณากรอกเลข B/L ให้ครบ");return}
   msg("กำลังค้นหา…");
