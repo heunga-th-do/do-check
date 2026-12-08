@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ตรวจสถานะ D/O</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#eaf5ef);--em:#00a86b;--emd:light-dark(#008a58,#2fd497);--pk:light-dark(#ffd6e0,#3a1d26);--mut:light-dark(#555,#9fb7ab);--line:light-dark(#e3e3e3,#1d3a2d);--card:light-dark(#fff,#082219);--warn:light-dark(#b8410e,#ff9b6b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk","IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--em);color:#fff}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.1;margin:0 0 8px;font-weight:800;text-wrap:balance}
+.lead{margin:0 0 24px;max-width:60ch;opacity:.92}
+form.find{display:flex;gap:10px;flex-wrap:wrap;max-width:720px}
+.find input{flex:1 1 260px;font:inherit;border:0;border-radius:10px;font-size:20px;padding:14px 16px;min-height:52px;color:#0b0b0b;background:#fff;text-transform:uppercase;letter-spacing:.02em}
+button{font:inherit;font-weight:600;min-height:52px;padding:10px 22px;border-radius:10px;border:2px solid #0b0b0b;background:#0b0b0b;color:#fff;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd6e0;outline-offset:2px}
+.slip{background:var(--card);border:2px solid var(--ink);border-radius:14px;max-width:720px;overflow:hidden}
+.slip header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:22px 22px 18px;border-bottom:2px dashed var(--line)}
+.lbl{font-size:13px;color:var(--mut)}
+.ref{font-size:clamp(22px,4vw,32px);font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.stamp{flex:none;font-weight:800;font-size:clamp(18px,3vw,24px);padding:8px 18px;border:3px solid;border-radius:8px;transform:rotate(-4deg);white-space:nowrap;text-align:center;line-height:1.2}
+.stamp small{display:block;font-size:13px;font-weight:600}
+.ok{color:var(--emd)}.no{color:var(--warn)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:0}
+dl div{padding:14px 22px;border-bottom:1px solid var(--line)}
+dt{font-size:13px;color:var(--mut)}dd{margin:0;font-weight:600;white-space:nowrap}
+.note{padding:14px 22px;background:var(--pk);font-size:15px}
+.msg{max-width:720px;padding:18px 20px;border:2px dashed var(--line);border-radius:14px;color:var(--mut)}
+.foot{max-width:720px;margin-top:14px;font-size:13px;color:var(--mut)}
+@media(max-width:600px){.find input{font-size:18px}.slip header{padding:18px}}
+@media(prefers-reduced-motion:no-preference){.slip{animation:in .35s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
+</style>
+</head>
+<body>
+<section class="band top"><div class="wrap">
+  <h1>D/O ของคุณออกแล้วหรือยัง?</h1>
+  <p class="lead">กรอกเลข B/L ขาเข้า เพื่อดูสถานะใบสั่งปล่อยสินค้า (D/O)</p>
+  <form class="find" id="find">
+    <input id="q" autocomplete="off" placeholder="เช่น HASLC01261017748" aria-label="เลข B/L" required>
+    <button type="submit">ตรวจสอบ</button>
+  </form>
+</div></section>
+<section class="band"><div class="wrap">
+  <div id="result"><div class="msg">กรอกเลข B/L ด้านบน แล้วกด “ตรวจสอบ”</div></div>
+  <p class="foot" id="foot"></p>
+</div></section>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const TH=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+const d8=s=>{s=String(s||"");return /^\d{8}$/.test(s)?`${+s.slice(6)} ${TH[+s.slice(4,6)-1]} ${s.slice(0,4)}`:"–"};
+const PORT={THLCH:"แหลมฉบัง",THBKK:"กรุงเทพ",THLKR:"ลาดกระบัง",THSCT:"สหไทย",THBMT:"บางกอกโมเดิร์น"};
+const bust=()=>"?t="+Math.floor(Date.now()/600000);
+const msg=t=>{$("result").innerHTML=`<div class="msg">${esc(t)}</div>`};
+async function hash(k){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,20)}
+
+function slip(bl,raw){
+  const p=String(raw).split("|"),vv=(p[0]||"").split(" ");
+  const eta=p[1]?"20"+p[1]:"",dodt=p[2]?"20"+p[2]:"",pod=p[3]||"THLCH",ok=!!dodt;
+  return `<article class="slip"><header><div><div class="lbl">เลข B/L</div><div class="ref">${esc(bl)}</div></div>
+    <div class="stamp ${ok?"ok":"no"}">${ok?"ออก D/O แล้ว":"ยังไม่ออก D/O"}${ok?`<small>${esc(d8(dodt))}</small>`:""}</div></header>
+    <dl><div><dt>เรือ / Voyage</dt><dd>${esc(vv[0]||"")} ${esc(vv[1]||"")}</dd></div>
+    <div><dt>ETA</dt><dd>${esc(d8(eta))}</dd></div>
+    <div><dt>ท่าปลายทาง</dt><dd>${esc(PORT[pod]||pod)}</dd></div></dl>
+    ${ok?"":`<div class="note">ยังไม่มีวันที่ออก D/O ในระบบ หากเรือเทียบท่าแล้ว กรุณาติดต่อเจ้าหน้าที่</div>`}</article>`;
+}
+async function lookup(q){
+  const k=norm(q);if(k.length<8){msg("กรุณากรอกเลข B/L ให้ครบ");return}
+  msg("กำลังค้นหา…");
+  try{
+    const r=await fetch("data/"+await hash(k)+".json"+bust());
+    if(r.status===404){msg("ไม่พบเลข "+k+" ในรายการ B/L ขาเข้าช่วงล่าสุด — กรุณาตรวจสอบเลข หรือติดต่อเจ้าหน้าที่");return}
+    if(!r.ok)throw 0;
+    $("result").innerHTML=slip(k,(await r.json()).v);
+    try{history.replaceState(null,"","#"+k)}catch(e){}
+  }catch(e){msg("ค้นหาไม่สำเร็จ กรุณาลองใหม่อีกครั้ง")}
+}
+$("find").addEventListener("submit",e=>{e.preventDefault();lookup($("q").value)});
+fetch("meta.json"+bust()).then(r=>r.ok?r.json():null).then(x=>{if(x)$("foot").textContent="ข้อมูลอัปเดตล่าสุด "+new Date(x.syncedAt).toLocaleString("th-TH-u-ca-gregory",{dateStyle:"medium",timeStyle:"short"})+" · ครอบคลุม B/L ที่ ETA "+d8(x.from)+" ถึง "+d8(x.to)}).catch(()=>{});
+const fromHash=()=>{const h=norm(location.hash);if(h&&h!==norm($("q").value)){$("q").value=h;lookup(h)}};
+addEventListener("hashchange",fromHash);fromHash();
+}
+</script>
+</body>
+</html>
