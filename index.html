@@ -95,7 +95,7 @@ function slip(bl,doc){
     ${ok?`<dl><div><dt>ได้รับเอกสาร D/O ที่สาขาแหลมฉบัง</dt><dd>${esc(d8("20"+doc))}</dd></div></dl>`+pickForm()
        :`<div class="note">ยังไม่มีเอกสาร D/O ของ B/L นี้ส่งมาที่สาขาแหลมฉบัง กรุณาตรวจสอบอีกครั้งภายหลัง หรือแจ้งเจ้าหน้าที่ให้ช่วยตรวจสอบด้านล่าง</div>`+askForm()}</article>`;
 }
-const TO="oprlmh@heungaline.co.th",CC="csinbound@heungaline.co.th,logistics@heungaline.co.th"; // every form e-mail goes to TO with a copy to CC
+const TO="oprlmh@heungaline.co.th",CC="logistics@heungaline.co.th"; // every form e-mail goes to TO with a copy to CC
 const W3KEY=""; // Web3Forms access key (sent to oprlmh@ by web3forms.com). Empty = open the customer's e-mail app instead.
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 let cur=null;
