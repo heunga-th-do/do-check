@@ -94,7 +94,7 @@ function slip(bl,doc){
     ${ok?`<dl><div><dt>ได้รับเอกสาร D/O ที่สาขาแหลมฉบัง</dt><dd>${esc(d8("20"+doc))}</dd></div></dl>`+pickForm()
        :`<div class="note">ยังไม่มีเอกสาร D/O ของ B/L นี้ส่งมาที่สาขาแหลมฉบัง กรุณาตรวจสอบอีกครั้งภายหลัง หรือแจ้งเจ้าหน้าที่ให้ช่วยตรวจสอบด้านล่าง</div>`+askForm()}</article>`;
 }
-const TO="oprlmh@heungaline.co.th";
+const TO="oprlmh@heungaline.co.th",CC="csinbound@heungaline.co.th"; // every form e-mail goes to TO with a copy to CC
 const W3KEY=""; // Web3Forms access key (sent to oprlmh@ by web3forms.com). Empty = open the customer's e-mail app instead.
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 let cur=null;
@@ -125,14 +125,14 @@ function askForm(){
 async function mailRows(f,err,label,subject,rows,doneHtml){
   const b=f.querySelector("button");
   if(!W3KEY){
-    location.href="mailto:"+TO+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(rows.map(r=>r[0]+": "+r[1]).join("\n")+"\n");
+    location.href="mailto:"+TO+"?cc="+CC+"&subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(rows.map(r=>r[0]+": "+r[1]).join("\n")+"\n");
     err.textContent="";f.querySelector(".mt")?.remove();
-    f.insertAdjacentHTML("beforeend",`<p class="lbl mt" style="margin-top:10px">ระบบเปิดแอปอีเมลพร้อมข้อความแล้ว กรุณากด “ส่ง” ในแอปอีเมล หากไม่มีแอปเปิดขึ้นมา ส่งข้อมูลด้านบนไปที่ ${TO}</p>`);
+    f.insertAdjacentHTML("beforeend",`<p class="lbl mt" style="margin-top:10px">ระบบเปิดแอปอีเมลพร้อมข้อความแล้ว กรุณากด “ส่ง” ในแอปอีเมล หากไม่มีแอปเปิดขึ้นมา ส่งข้อมูลด้านบนไปที่ ${TO} และสำเนาถึง ${CC}</p>`);
     return;
   }
   b.disabled=true;b.textContent="กำลังส่ง…";
   try{
-    const body={access_key:W3KEY,subject,from_name:"เว็บเช็ค D/O",botcheck:""};rows.forEach(r=>body[r[0]]=r[1]);
+    const body={access_key:W3KEY,subject,from_name:"เว็บเช็ค D/O",ccemail:CC,botcheck:""};rows.forEach(r=>body[r[0]]=r[1]);
     const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(body)});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.success)throw 0;
@@ -165,13 +165,13 @@ async function sendPick(f){
   const rows=[["เลข B/L",cur.bl],["วันที่-เวลาเข้ารับ",when],["ชื่อผู้มารับ",name],["เบอร์โทร",phone],["ได้รับเอกสาร D/O",cur.dodt]];
   const done=how=>{f.outerHTML=`<div class="sent" role="status"><b>${how}</b><br>B/L ${esc(cur.bl)} · ${esc(when)}<br>ผู้มารับ ${esc(name)} · ${esc(phone)}<br><span class="lbl">หากต้องการเปลี่ยนนัด กรุณาติดต่อเจ้าหน้าที่</span></div>`};
   if(!W3KEY){
-    location.href="mailto:"+TO+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(rows.map(r=>r[0]+": "+r[1]).join("\n")+"\n");
+    location.href="mailto:"+TO+"?cc="+CC+"&subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(rows.map(r=>r[0]+": "+r[1]).join("\n")+"\n");
     b.disabled=false;b.textContent="ส่งข้อมูลนัดรับ";
-    err.textContent="";f.insertAdjacentHTML("beforeend",`<p class="lbl" style="margin-top:10px">ระบบเปิดแอปอีเมลพร้อมข้อความแล้ว กรุณากด “ส่ง” ในแอปอีเมล หากไม่มีแอปเปิดขึ้นมา ส่งข้อมูลด้านบนไปที่ ${TO}</p>`);
+    err.textContent="";f.insertAdjacentHTML("beforeend",`<p class="lbl" style="margin-top:10px">ระบบเปิดแอปอีเมลพร้อมข้อความแล้ว กรุณากด “ส่ง” ในแอปอีเมล หากไม่มีแอปเปิดขึ้นมา ส่งข้อมูลด้านบนไปที่ ${TO} และสำเนาถึง ${CC}</p>`);
     return;
   }
   try{
-    const body={access_key:W3KEY,subject,from_name:"เว็บเช็ค D/O",botcheck:""};rows.forEach(r=>body[r[0]]=r[1]);
+    const body={access_key:W3KEY,subject,from_name:"เว็บเช็ค D/O",ccemail:CC,botcheck:""};rows.forEach(r=>body[r[0]]=r[1]);
     const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(body)});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.success)throw 0;
