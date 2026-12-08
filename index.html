@@ -14,8 +14,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Gr
 .band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 .top{background:var(--em);color:#fff}
-.brand{display:inline-flex;background:#fff;border-radius:10px;padding:6px 10px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.top{background:linear-gradient(90deg,rgba(0,40,26,.78) 0%,rgba(0,60,40,.55) 45%,rgba(0,0,0,.08) 80%),url("banner.jpg") center 35%/cover no-repeat,#0e5a3c;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.brand{display:inline-flex;background:#fff;border-radius:10px;padding:6px 10px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 .brand img{display:block;height:44px;width:auto}
+@media(max-width:600px){.top{background:linear-gradient(180deg,rgba(0,40,26,.35),rgba(0,40,26,.7)),url("banner.jpg") 62% center/cover no-repeat,#0e5a3c}.brand img{height:34px}}
 h1{font-size:clamp(32px,5vw,48px);line-height:1.1;margin:0 0 8px;font-weight:800;text-wrap:balance}
 .lead{margin:0 0 24px;max-width:60ch;opacity:.92}
 form.find{display:flex;gap:10px;flex-wrap:wrap;max-width:720px}
