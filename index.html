@@ -20,7 +20,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Gr
 .hero .lead{font-size:15px;margin-bottom:14px}
 .hero form.find{max-width:560px}
 .ship{display:none}
-.brand{display:inline-flex;background:#fff;border-radius:10px;padding:5px 9px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.brandrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:12px}
+.brand{display:inline-flex;background:#fff;border-radius:10px;padding:5px 9px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.hours{display:inline-block;font-size:15px;font-weight:600;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.45);color:#fff;white-space:nowrap}
 .brand img{display:block;height:clamp(28px,3vw,40px);width:auto}
 @media(max-width:1000px){.hero{aspect-ratio:auto;background:none;box-shadow:none;border-radius:0;overflow:visible;padding:0}.ship{display:block;width:100%;max-width:762px;height:auto;margin:0 0 18px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.25)}.hero h1{font-size:28px}.wbr{display:none}}
 h1{font-size:clamp(32px,5vw,48px);line-height:1.1;margin:0 0 8px;font-weight:800;text-wrap:balance}
@@ -63,7 +65,8 @@ dt{font-size:13px;color:var(--mut)}dd{margin:0;font-weight:600;white-space:nowra
 <body>
 <section class="top"><div class="hero">
   <img class="ship" src="banner.jpg" width="762" height="241" alt="">
-  <div class="brand"><img src="logo.png" width="181" height="54" alt="Heung A Line"></div>
+  <div class="brandrow"><div class="brand"><img src="logo.png" width="181" height="54" alt="Heung A Line"></div>
+  <span class="hours">ระบบใช้งาน จ.–ศ. เวลา 08:30–17:00 น.</span></div>
   <h1>เช็ครับ D/O ของบริษัท<br class="wbr"> <span class="nw">HEUNG A LINE</span> <span class="nw">สาขาแหลมฉบัง</span></h1>
   <p class="lead">กรอกเลข B/L ขาเข้า เพื่อดูสถานะใบสั่งปล่อยสินค้า (D/O)</p>
   <form class="find" id="find">
