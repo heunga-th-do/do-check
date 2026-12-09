@@ -103,11 +103,11 @@ const W3KEY=""; // Web3Forms access key (sent to oprlmh@ by web3forms.com). Empt
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 let cur=null;
 function pickForm(){
-  const t=[];for(let h=8;h<=17;h++)for(const m of["00","30"])if(!(h===17&&m==="30"))t.push(`${String(h).padStart(2,"0")}:${m}`);
+  const t=[];for(let h=8;h<=17;h++)for(const m of["00","30"])if(!(h===8&&m==="00")&&!(h===17&&m==="30"))t.push(`${String(h).padStart(2,"0")}:${m}`); // 08:30-17:00, Mon-Fri only
   const today=new Date(),max=new Date(Date.now()+60*864e5);
   return `<form class="pick" id="pick" novalidate><h2>นัดวันเข้ารับ D/O</h2><p>แจ้งวันและเวลาที่จะเข้ามารับ ข้อมูลจะส่งถึงเจ้าหน้าที่ทางอีเมล</p>
   <div class="grid">
-    <label>วันที่จะเข้ามารับ<input type="date" name="date" min="${ymd(today)}" max="${ymd(max)}" required></label>
+    <label>วันที่จะเข้ามารับ (จ.–ศ.)<input type="date" name="date" min="${ymd(today)}" max="${ymd(max)}" required></label>
     <label>เวลา<select name="time" required><option value="">เลือกเวลา</option>${t.map(x=>`<option>${x}</option>`).join("")}</select></label>
     <label>ชื่อผู้มารับ<input name="name" autocomplete="name" maxlength="80" required></label>
     <label>เบอร์โทร<input type="tel" name="phone" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="เช่น 0812345678" required></label>
@@ -120,6 +120,7 @@ async function sendPick(f){
   const g=n=>f.elements[n].value.trim(),err=$("perr");err.textContent="";
   const date=g("date"),time=g("time"),name=g("name"),phone=g("phone").replace(/[^\d+]/g,"");
   if(!date||date<f.elements.date.min||date>f.elements.date.max)return err.textContent="กรุณาเลือกวันที่ (วันนี้ถึง 60 วันข้างหน้า)";
+  {const wd=new Date(date+"T12:00:00").getDay();if(wd===0||wd===6)return err.textContent="ระบบรับนัดเฉพาะวันจันทร์–ศุกร์ กรุณาเลือกวันใหม่";}
   if(!time)return err.textContent="กรุณาเลือกเวลา";
   if(name.length<2)return err.textContent="กรุณากรอกชื่อผู้มารับ";
   if(!/^\+?\d{9,15}$/.test(phone))return err.textContent="กรุณากรอกเบอร์โทรให้ถูกต้อง";
