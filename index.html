@@ -100,8 +100,6 @@ function slip(bl,doc){
     ${ok?`<dl><div><dt>ได้รับเอกสาร D/O ที่สาขาแหลมฉบัง</dt><dd>${esc(d8("20"+doc))}</dd></div></dl>`+pickForm()
        :`<div class="note">ยังไม่มีเอกสาร D/O ของ B/L นี้ส่งมาที่สาขาแหลมฉบัง กรุณาตรวจสอบอีกครั้งภายหลัง หรือติดต่อเจ้าหน้าที่</div>`}</article>`;
 }
-// Branch holidays (yyyy-mm-dd): no pickup on these dates
-const HOLIDAYS=["2027-01-01","2027-01-02","2027-01-03"];
 const TO="oprlmh@heungaline.co.th",CC="logistics@heungaline.co.th"; // every form e-mail goes to TO with a copy to CC
 const W3KEY=""; // Web3Forms access key (sent to oprlmh@ by web3forms.com). Empty = open the customer's e-mail app instead.
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -124,7 +122,7 @@ async function sendPick(f){
   const g=n=>f.elements[n].value.trim(),err=$("perr");err.textContent="";
   const date=g("date"),time=g("time"),name=g("name"),phone=g("phone").replace(/[^\d+]/g,"");
   if(!date||date<f.elements.date.min||date>f.elements.date.max)return err.textContent="กรุณาเลือกวันที่ (วันนี้ถึง 60 วันข้างหน้า)";
-  {const wd=new Date(date+"T12:00:00").getDay();if(HOLIDAYS.includes(date))return err.textContent="สาขาหยุดวันที่ 1–3 ม.ค. 2027 กรุณาเลือกวันใหม่ตั้งแต่วันจันทร์ที่ 4 ม.ค.";if(wd===0||wd===6)return err.textContent="ระบบรับนัดเฉพาะวันจันทร์–ศุกร์ กรุณาเลือกวันใหม่";}
+  {const wd=new Date(date+"T12:00:00").getDay();if(wd===0||wd===6)return err.textContent="ระบบรับนัดเฉพาะวันจันทร์–ศุกร์ กรุณาเลือกวันใหม่";}
   if(!time)return err.textContent="กรุณาเลือกเวลา";
   if(name.length<2)return err.textContent="กรุณากรอกชื่อผู้มารับ";
   if(!/^\+?\d{9,15}$/.test(phone))return err.textContent="กรุณากรอกเบอร์โทรให้ถูกต้อง";
